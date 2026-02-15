@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cotizaciones Premium</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+    <main class="app-container">
+        <header class="glass-panel main-header">
+            <div class="logo-wrapper">
+                <i data-lucide="calculator" class="logo-icon"></i>
+                <h1>Sistema de Cotizaciones</h1>
+            </div>
+            <p>Gestiona tus presupuestos de manera eficiente</p>
+        </header>
+
+        <section class="grid-layout">
+            <!-- Columna Izquierda: Acciones -->
+            <div class="side-panel">
+                <div class="glass-panel nav-card">
+                    <button onclick="showView('dashboard')" class="nav-btn active"><i
+                            data-lucide="layout-dashboard"></i> Resumen</button>
+                    <button onclick="showView('clientes')" class="nav-btn"><i data-lucide="users"></i> Clientes</button>
+                    <button onclick="showView('productos')" class="nav-btn"><i data-lucide="package"></i>
+                        Productos</button>
+                    <button onclick="showView('nueva-cotizacion')" class="nav-btn highlight"><i
+                            data-lucide="plus-circle"></i> Nueva Cotización</button>
+                </div>
+
+                <div class="glass-panel stats-card">
+                    <h3>Totales Globales</h3>
+                    <div id="stats-content">
+                        <p>Cargando datos...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Contenido Dinámico -->
+            <div class="content-panel">
+                <div id="view-dashboard" class="view active">
+                    <div class="glass-panel">
+                        <h2>Historial de Cotizaciones</h2>
+                        <div class="table-container">
+                            <table id="table-cotizaciones">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Cliente</th>
+                                        <th>Fecha</th>
+                                        <th>Total</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-clientes" class="view">
+                    <div class="glass-panel">
+                        <h2>Gestión de Clientes</h2>
+                        <form id="form-cliente" class="form-grid">
+                            <input type="text" id="cli-nombre" placeholder="Nombre completo" required>
+                            <input type="email" id="cli-correo" placeholder="Email">
+                            <input type="text" id="cli-tel" placeholder="Teléfono">
+                            <button type="submit" class="submit-btn">Registrar Cliente</button>
+                        </form>
+                        <hr>
+                        <div id="list-clientes" class="data-list"></div>
+                    </div>
+                </div>
+
+                <div id="view-productos" class="view">
+                    <div class="glass-panel">
+                        <h2>Catálogo de Productos</h2>
+                        <form id="form-producto" class="form-grid">
+                            <input type="text" id="prod-nombre" placeholder="Nombre del producto" required>
+                            <input type="text" id="prod-desc" placeholder="Descripción">
+                            <input type="number" id="prod-precio" step="0.01" placeholder="Precio ($)" required>
+                            <button type="submit" class="submit-btn">Agregar Producto</button>
+                        </form>
+                        <hr>
+                        <div id="list-productos" class="data-list"></div>
+                    </div>
+                </div>
+
+                <div id="view-nueva-cotizacion" class="view">
+                    <div class="glass-panel">
+                        <h2>Crear Cotización</h2>
+                        <div class="cot-wizard">
+                            <select id="cot-cliente-sel">
+                                <option value="">Seleccione un cliente...</option>
+                            </select>
+
+                            <div class="item-selector">
+                                <select id="cot-producto-sel">
+                                    <option value="">Seleccione producto...</option>
+                                </select>
+                                <input type="number" id="cot-cantidad" value="1" min="1">
+                                <button onclick="addItem()" class="add-btn">+</button>
+                            </div>
+
+                            <table id="table-items-temp">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Cant.</th>
+                                        <th>Subtotal</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+
+                            <div class="cot-footer">
+                                <div class="total-display">Total: <span id="cot-total-temp">$0.00</span></div>
+                                <button onclick="finalizarCotizacion()" class="finish-btn">Guardar Cotización</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast">Mensaje</div>
+
+    <!-- Contenedor de Impresión Profesional (Oculto en UI) -->
+    <div id="print-area" class="print-only">
+        <div class="print-header">
+            <div class="company-brand">
+                <h1>COTIZACIÓN</h1>
+                <p>Sistema de Gestión Premium</p>
+            </div>
+            <div class="quote-info">
+                <p><strong>Nro:</strong> <span id="pr-nro"></span></p>
+                <p><strong>Fecha:</strong> <span id="pr-fecha"></span></p>
+            </div>
+        </div>
+
+        <div class="print-client">
+            <h3>CLIENTE</h3>
+            <p id="pr-cli-nombre"></p>
+            <p id="pr-cli-contacto"></p>
+        </div>
+
+        <table class="print-table">
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th class="text-right">cant.</th>
+                    <th class="text-right">Precio</th>
+                    <th class="text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody id="pr-items"></tbody>
+        </table>
+
+        <div class="print-footer">
+            <div class="print-totals">
+                <div class="total-row"><span>Subtotal:</span> <span id="pr-subtotal"></span></div>
+                <div class="total-row"><span>IVA (15%):</span> <span id="pr-iva"></span></div>
+                <div class="total-row main"><span>TOTAL:</span> <span id="pr-total"></span></div>
+            </div>
+            <div class="print-signature">
+                <div class="line"></div>
+                <p>Firma Autorizada</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+
+</html>
